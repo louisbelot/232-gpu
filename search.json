@@ -1,0 +1,464 @@
+[
+  {
+    "objectID": "presentation.html#title",
+    "href": "presentation.html#title",
+    "title": "Same Chip, Two Worlds",
+    "section": "Title",
+    "text": "Title\n\nSame Chip, Two Worlds\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nGroup 5 · Louis Belot, Kosta Nojkovic, James Kim, Tenzin Bray · FRST 232 · Dec 4, 2026\n\n\nPhotos: Jacek Halicki, CC BY-SA 4.0 · Carl Lender, CC BY 2.0\n\n\nHi everyone. We’re Group 5: Louis, Kosta, James and Tenzin. On the left is a gaming computer, and on the right is a data centre, a massive building full of computers that run services like ChatGPT. They seem completely different, but they share one piece of hardware."
+  },
+  {
+    "objectID": "presentation.html#a-computer",
+    "href": "presentation.html#a-computer",
+    "title": "Same Chip, Two Worlds",
+    "section": "A computer",
+    "text": "A computer\n\n\n\n\n\n\nDiagram: Gustavb, CC BY 2.5, labels added\n\n\nFirst let’s look inside a computer. We have the CPU which is our main processor, RAM stores what the computer is using right now, storage keeps your files, and the power supply runs everything. But we’re focusing on one part: the graphics card, or GPU."
+  },
+  {
+    "objectID": "presentation.html#what-is-a-gpu",
+    "href": "presentation.html#what-is-a-gpu",
+    "title": "Same Chip, Two Worlds",
+    "section": "What is a GPU",
+    "text": "What is a GPU\n\n\n\ngames\n\n\n3D movies\n\n\nmillions of tiny math problems, all at once\n\n\nSuperTuxKart: QwertyChouskie, CC BY-SA 4.0 · Big Buck Bunny: Blender Foundation, CC BY 3.0\n\n\nSo what makes a graphics card special? In a video game, it has to work out the colour and lighting of millions of pixels, about 60 times a second, using thousands of small cores at the same time. This is called parallel processing. Training AI is the same kind of job, billions of small calculations at once, so a chip built for games turned out to be perfect for AI."
+  },
+  {
+    "objectID": "presentation.html#the-question",
+    "href": "presentation.html#the-question",
+    "title": "Same Chip, Two Worlds",
+    "section": "The question",
+    "text": "The question\n\nHow did a gaming chip become the most expensive thing in AI?\n\n\nAnd this brings us to our main question. How did a gaming chip become one of the most expensive and important components in artificial intelligence?"
+  },
+  {
+    "objectID": "presentation.html#history",
+    "href": "presentation.html#history",
+    "title": "Same Chip, Two Worlds",
+    "section": "History",
+    "text": "History\n\n\n\n\n\n1999\nfirst GPU\n\n\nCUDA\n\n2006\nGPU for any math\n\n\nAlexNet\n\n2012\n2 × $499 gaming cards\n\n\nChatGPT\n\n2022\neveryone wants GPUs\n\n\nPhoto: Hyins, public domain\n\n\nIn 1999, NVIDIA released the first GPU, the GeForce 256. In 2006, CUDA let developers use graphics cards for any kind of math. In 2012, an AI called AlexNet was trained on two gaming GPUs that cost $499 each. In 2022, ChatGPT launched, and since AI runs on GPUs, demand for graphics cards exploded."
+  },
+  {
+    "objectID": "presentation.html#the-data",
+    "href": "presentation.html#the-data",
+    "title": "Same Chip, Two Worlds",
+    "section": "The data",
+    "text": "The data\n\n\n183 chips\nEpoch AI, ML Hardware\n2008 to 2026 · CC BY 4.0\n\n8 years\nNVIDIA annual reports\ngaming vs data centre sales\n\n10 countries\nTechSpot price survey\n14 gaming cards, 2026\n\n\nEpoch AI (2026), “Data on Machine Learning Hardware,” epoch.ai, accessed Nov 15, 2026 · NVIDIA Corporation, Form 10-K, FY2019 to FY2026 · TechSpot (Nov 2026), “GPU Prices Are Spiraling Out of Control: Q4 2026 Update”\n\n\nWe used 3 datasets. Epoch AI tracks 183 AI chips from 2008 to 2026, with their speed, release dates and prices. NVIDIA’s annual reports which compare gaming and data centre revenue over eight years. And a TechSpot survey which tracks 14 gaming cards across 10 countries."
+  },
+  {
+    "objectID": "presentation.html#cleaning",
+    "href": "presentation.html#cleaning",
+    "title": "Same Chip, Two Worlds",
+    "section": "Cleaning",
+    "text": "Cleaning\ncleaning the data\n\n\n\nchips &lt;- read_csv(here(\"data\", \"ml_hardware.csv\")) |&gt;\n  clean_names()\n\ndim(chips)\nnvidia &lt;- chips |&gt;\n  filter(manufacturer == \"NVIDIA\", !is.na(release_date)) |&gt;\n  mutate(\n    gaming = str_detect(hardware_name, \"GeForce|Titan|TITAN\"),\n    market = if_else(gaming, \"Gaming\", \"Data centre\")\n  )\n\ncount(nvidia, market)\n\n\n89\nNVIDIA chips with a release date\n71\ndata centre\n18\ngaming\n\n\nBefore making charts, we cleaned the Epoch data. We kept the 89 NVIDIA chips with a release date and sorted them by name: GeForce or Titan means gaming, everything else is data centre. That’s the two colours in our charts."
+  },
+  {
+    "objectID": "presentation.html#speed",
+    "href": "presentation.html#speed",
+    "title": "Same Chip, Two Worlds",
+    "section": "Speed",
+    "text": "Speed\n\n×11,000 faster, doubling every 1.3 years\n\n\n\n\nggplot(fast,\n       aes(release_date, tflops, colour = market)) +\n  geom_point(size = 3) +\n  geom_text(data = ends, aes(label = name),\n            family = \"lato\", size = 7,\n            hjust = 1.1, vjust = -0.6,\n            colour = \"black\") +\n  scale_y_log10(labels = label_comma()) +\n  scale_colour_manual(values = colours) +\n  labs(x = NULL, y = \"trillion ops per second\",\n       colour = NULL) +\n  theme_minimal(base_family = \"lato\",\n                base_size = 26) +\n  theme(legend.position = \"top\") +\n  coord_cartesian(clip = \"off\")\n\n\n\n\n\n\n\n\n\n\n\n\n\nData: Epoch AI (2026), Machine Learning Hardware, CC BY 4.0\n\n\nThis chart shows every NVIDIA chip by release date and speed. Each dot is one GPU. The vertical axis uses a logarithmic scale, so each step is ten times faster. The newest chip is about 11,000 times faster than the GTX 580, and performance doubles roughly every 1.3 years. And most of the fastest chips are data centre GPUs, because that’s where the customers paying the most are."
+  },
+  {
+    "objectID": "presentation.html#money",
+    "href": "presentation.html#money",
+    "title": "Same Chip, Two Worlds",
+    "section": "Money",
+    "text": "Money\n\ndata centre = 12× gaming\n\n\n\n\nggplot(long,\n       aes(fiscal_year, billions, colour = market)) +\n  geom_line(linewidth = 2) +\n  geom_point(size = 3) +\n  scale_colour_manual(values = colours) +\n  scale_y_continuous(\n    labels = label_dollar(suffix = \"B\")) +\n  labs(x = \"NVIDIA fiscal year\", y = \"revenue\",\n       colour = NULL) +\n  theme_minimal(base_family = \"lato\",\n                base_size = 26) +\n  theme(legend.position = \"top\")\n\n\n\n\n\n\n\n\n\n\n\n\n\nData: NVIDIA Corporation, Form 10-K, FY2019 to FY2026\n\n\nNow NVIDIA’s revenue. In fiscal 2019, data centres were only about 25% of NVIDIA’s sales. But by 2026, its data centre business made about $193.7 billion which was around 90% of its revenue, and that number is 12 times more than gaming cards. NVIDIA became famous for gaming, but today most of its money comes from data centres, so that’s where its priority is now."
+  },
+  {
+    "objectID": "presentation.html#three-kinds",
+    "href": "presentation.html#three-kinds",
+    "title": "Same Chip, Two Worlds",
+    "section": "Three kinds",
+    "text": "Three kinds\nNVIDIA sells three kinds of chips\n\n\ngaming\nRTX 4090\nfor people at home\n$1,599\n\nprofessional\nRTX 6000\nfor businesses\n$6,799\n\ndata centre\nH100\nfor server racks\n$33,600\n\n\nall three launched in 2022\n\n\nLaunch prices: Epoch AI (2026), Machine Learning Hardware, CC BY 4.0\n\n\nNVIDIA actually sells three kinds of chips: gaming cards like the RTX 4090 for people at home, professional cards like the RTX 6000 for businesses, and data centre chips like the H100 for server racks. All three came out in 2022, at $1,599, $6,799 and $33,600. The more a customer can pay, the more NVIDIA charges."
+  },
+  {
+    "objectID": "presentation.html#same-chip-two-prices",
+    "href": "presentation.html#same-chip-two-prices",
+    "title": "Same Chip, Two Worlds",
+    "section": "Same chip, two prices",
+    "text": "Same chip, two prices\n\nsame chip, 3 to 9× the price\ngaming card vs pro card, even before AI\n\n\n\nPrices, die size and transistors: Epoch AI (2026) · RTX 5090: Tom’s Hardware / TechPowerUp ($1,999, same GB202 chip as RTX Pro 6000)\n\n\nHere’s our most interesting finding. The RTX 4090 and the professional RTX 6000 Ada use the same chip, but the gaming version cost $1600 and the AI workstation one costs $6800. Professional cards were already 5 to 9 times more expensive years before ChatGPT. So the price depends on who’s buying, not the chip. AI didn’t create that gap, it created a huge new market willing to pay it."
+  },
+  {
+    "objectID": "presentation.html#why-prices-went-up",
+    "href": "presentation.html#why-prices-went-up",
+    "title": "Same Chip, Two Worlds",
+    "section": "Why prices went up",
+    "text": "Why prices went up\n\n\nAI pays more\none AI chip sells for $30,000+, a gaming card for $2,000\n\nAI goes first\nchips and memory go to data centres before gamers\n\ngamers get less\nfewer gaming cards, same number of gamers\n\n\nless supply + same demand = higher prices\n\n\nNVIDIA Q4 FY2026 results (75% gross margin) · NVIDIA CFO via tbreak (Feb 2026) · Acer (2026), memory makers prioritise AI\n\n\nSo why are gaming cards getting more expensive? Supply and demand. NVIDIA can only make so many chips, and AI companies pay over $30,000 each, so every chip that goes to a data centre is one less gaming card. Memory makers are doing the same thing with their factories. Fewer gaming cards, same number of buyers, so prices go up."
+  },
+  {
+    "objectID": "presentation.html#countries",
+    "href": "presentation.html#countries",
+    "title": "Same Chip, Two Worlds",
+    "section": "Countries",
+    "text": "Countries\n\nup in all 10 countries, +43% on average\nF test: card p &lt; 0.001 · country p = 0.002\n\n\n\n\nfile &lt;- here(\"data\", \"gpu_prices_by_country.csv\")\n\nprices &lt;- read_csv(file) |&gt;\n  filter(!is.na(feb_2026), !is.na(oct_2026)) |&gt;\n  mutate(change = oct_2026 / feb_2026 - 1)\n\nt.test(prices$change)\nsummary(aov(change ~ card + country, data = prices))\nggplot(prices,\n       aes(change, fct_reorder(country, change))) +\n  geom_boxplot(fill = \"#76B900\", alpha = 0.6) +\n  geom_vline(xintercept = 0, linetype = \"dashed\") +\n  scale_x_continuous(labels = label_percent()) +\n  coord_cartesian(xlim = c(0, 0.85)) +\n  labs(x = \"price change, Feb to Oct 2026\",\n       y = NULL,\n       caption = \"RTX 5090 above 85% not shown\") +\n  theme_minimal(base_family = \"lato\", base_size = 22)\n\n\n\n\n\n\n\n\n\n\n\n\n\nData: TechSpot (Nov 2026), Q4 2026 GPU pricing update, cheapest in-stock prices in local currency\n\n\nTo check if this was really happening everywhere, we looked at store prices. Prices went up for 135 of 136 card and country combinations, about 43% on average. Our t-test showed the increase is statistically significant. Our F-test showed both the card and the country matter. The card that went up the most was the RTX 5090, which is the same chip NVIDIA sells as a pro card. And the box plots show the US, Poland and Canada rose the most."
+  },
+  {
+    "objectID": "presentation.html#the-answer",
+    "href": "presentation.html#the-answer",
+    "title": "Same Chip, Two Worlds",
+    "section": "The answer",
+    "text": "The answer\nHow did a gaming chip become one of the most expensive and important components in artificial intelligence?\n\nGPUs do the exact math AI needs\n↓\nAI made data centres 90% of NVIDIA’s sales\n↓\nNVIDIA put more resources into data centres instead of gamers\n↓\nfewer chips for gamers\n↓\ngamers now fight for the same supply: +43%\n\n\nSo, back to our question. GPUs do exactly the math AI needs. AI demand made data centres 90% of NVIDIA’s revenue. So NVIDIA put more of its resources into data centres instead of gamers. That means fewer chips for gamers, and now gamers are fighting for the same supply."
+  },
+  {
+    "objectID": "presentation.html#limitations-and-thanks",
+    "href": "presentation.html#limitations-and-thanks",
+    "title": "Same Chip, Two Worlds",
+    "section": "Limitations and thanks",
+    "text": "Limitations and thanks\n\n\nlimitations\n\n\nonly 60 of 183 chips have a price\nlaunch price, not store price\nspeeds use different number formats\ngaming vs data centre guessed by name\n\n\n\nThanks! Questions?\nbonus: $3,500 in February 2026\n\n\n\n\n\n\n\n\n\n\n\nSources and R packages: CITATION.md\nAI use: Claude (Anthropic) helped find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.\n\n\nA few limitations: only 60 of the 183 chips have prices, we used launch prices instead of store prices, and newer chips use different number formats. And one fun last thing: if you put $3,500 into the S&P 500 in February, you’d have about $3,860 now. If you bought an RTX 5090 instead, the same card now sells for $9,400. Thanks for listening. We’re happy to answer any questions."
+  },
+  {
+    "objectID": "money.html",
+    "href": "money.html",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "",
+    "text": "This report uses NVIDIA’s 10-K revenue figures (FY2019 to FY2026) and the Epoch AI hardware data."
+  },
+  {
+    "objectID": "money.html#packages",
+    "href": "money.html#packages",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Packages",
+    "text": "Packages\nLoad the packages for reading, cleaning and plotting the data.\n\nlibrary(tidyverse)\nlibrary(janitor)\nlibrary(here)\nlibrary(showtext)\nlibrary(scales)"
+  },
+  {
+    "objectID": "money.html#font-and-colours",
+    "href": "money.html#font-and-colours",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Font and colours",
+    "text": "Font and colours\nSet the chart font and the colours used in every chart.\n\nfont_add(\n  \"lato\",\n  regular = here(\"fonts\", \"Lato-Regular.ttf\"),\n  bold = here(\"fonts\", \"Lato-Bold.ttf\")\n)\nshowtext_auto()\n\ncolours &lt;- c(\"Gaming\" = \"#555555\", \"Data centre\" = \"#76B900\")\nbrand_colours &lt;- c(\n  \"NVIDIA\" = \"#76B900\",\n  \"AMD\" = \"#d62728\",\n  \"Intel\" = \"#1f77b4\"\n)"
+  },
+  {
+    "objectID": "money.html#nvidia-revenue",
+    "href": "money.html#nvidia-revenue",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "NVIDIA revenue",
+    "text": "NVIDIA revenue\nRead the yearly revenue we typed from NVIDIA’s 10-K filings, in millions of US dollars.\n\nmoney &lt;- read_csv(here(\"data\", \"nvidia_revenue.csv\"))\n\nmoney\n\n# A tibble: 8 x 6\n  fiscal_year fy_end_date data_center_musd gaming_musd total_revenue_musd source\n        &lt;dbl&gt; &lt;date&gt;                 &lt;dbl&gt;       &lt;dbl&gt;              &lt;dbl&gt; &lt;chr&gt; \n1        2019 2019-01-27              2932        6246              11716 NVIDI~\n2        2020 2020-01-26              2983        5518              10918 NVIDI~\n3        2021 2021-01-31              6696        7759              16675 NVIDI~\n4        2022 2022-01-30             10613       12462              26914 NVIDI~\n5        2023 2023-01-29             15005        9067              26974 NVIDI~\n6        2024 2024-01-28             47525       10447              60922 NVIDI~\n7        2025 2025-01-26            115186       11350             130497 NVIDI~\n8        2026 2026-01-25            193737       16042             215938 NVIDI~\n\n\nThere are 8 fiscal years, from FY2019 to FY2026."
+  },
+  {
+    "objectID": "money.html#revenue-chart",
+    "href": "money.html#revenue-chart",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Revenue chart",
+    "text": "Revenue chart\nMake one row per year per market, then plot the two lines.\n\nlong &lt;- money |&gt;\n  pivot_longer(\n    c(data_center_musd, gaming_musd),\n    names_to = \"market\",\n    values_to = \"musd\"\n  ) |&gt;\n  mutate(\n    market = if_else(market == \"gaming_musd\", \"Gaming\", \"Data centre\"),\n    billions = musd / 1000\n  )\n\nggplot(long, aes(fiscal_year, billions, colour = market)) +\n  geom_line(linewidth = 1.5) +\n  geom_point(size = 3) +\n  scale_colour_manual(values = colours) +\n  scale_x_continuous(breaks = money$fiscal_year) +\n  scale_y_continuous(labels = label_dollar(suffix = \"B\")) +\n  labs(x = \"NVIDIA fiscal year\", y = \"revenue\", colour = NULL) +\n  theme_minimal(base_family = \"lato\", base_size = 22) +\n  theme(legend.position = \"top\", panel.grid.minor = element_blank())\n\n\n\n\n\n\n\n\nData centre revenue passed gaming in FY2023 and reached $193.7 billion in FY2026."
+  },
+  {
+    "objectID": "money.html#data-centre-share",
+    "href": "money.html#data-centre-share",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Data centre share",
+    "text": "Data centre share\nWork out the share of NVIDIA’s revenue that came from data centres each year.\n\nshare &lt;- money |&gt;\n  mutate(\n    dc_share = round(data_center_musd / total_revenue_musd * 100),\n    dc_vs_gaming = round(data_center_musd / gaming_musd, 1)\n  ) |&gt;\n  select(fiscal_year, data_center_musd, gaming_musd, dc_share, dc_vs_gaming)\n\nshare\n\n# A tibble: 8 x 5\n  fiscal_year data_center_musd gaming_musd dc_share dc_vs_gaming\n        &lt;dbl&gt;            &lt;dbl&gt;       &lt;dbl&gt;    &lt;dbl&gt;        &lt;dbl&gt;\n1        2019             2932        6246       25          0.5\n2        2020             2983        5518       27          0.5\n3        2021             6696        7759       40          0.9\n4        2022            10613       12462       39          0.9\n5        2023            15005        9067       56          1.7\n6        2024            47525       10447       78          4.5\n7        2025           115186       11350       88         10.1\n8        2026           193737       16042       90         12.1\n\n\nData centres went from 25% of revenue in FY2019 to 90% in FY2026, when they made 12.1 times more than gaming."
+  },
+  {
+    "objectID": "money.html#load-the-chip-data",
+    "href": "money.html#load-the-chip-data",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Load the chip data",
+    "text": "Load the chip data\nRead the Epoch AI chip data so we can compare launch prices.\n\nchips &lt;- read_csv(here(\"data\", \"ml_hardware.csv\")) |&gt;\n  clean_names()\n\ndim(chips)\n\n[1] 183  40"
+  },
+  {
+    "objectID": "money.html#add-the-rtx-5090",
+    "href": "money.html#add-the-rtx-5090",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Add the RTX 5090",
+    "text": "Add the RTX 5090\nThe RTX 5090 is not in the Epoch data yet, so add its launch price and chip size by hand.\n\nrtx5090 &lt;- tibble(\n  hardware_name = \"NVIDIA GeForce RTX 5090\",\n  release_price_usd = 1999,\n  die_size_mm_2 = 750,\n  transistors_millions = 92200\n)\n\nlaunch &lt;- chips |&gt;\n  select(\n    hardware_name,\n    release_price_usd,\n    die_size_mm_2,\n    transistors_millions\n  ) |&gt;\n  bind_rows(rtx5090)\n\ndim(launch)\n\n[1] 184   4"
+  },
+  {
+    "objectID": "money.html#same-chip-two-prices",
+    "href": "money.html#same-chip-two-prices",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Same chip, two prices",
+    "text": "Same chip, two prices\nMatch each gaming card with the pro card that uses the same chip.\n\npairs &lt;- tribble(\n  ~year, ~gaming,                      ~pro,\n  2013,  \"NVIDIA GeForce GTX TITAN\",   \"NVIDIA Quadro K6000\",\n  2016,  \"NVIDIA GeForce GTX 1080 Ti\", \"NVIDIA Quadro P6000\",\n  2020,  \"NVIDIA GeForce RTX 3090\",    \"NVIDIA RTX A6000\",\n  2022,  \"NVIDIA GeForce RTX 4090\",    \"NVIDIA RTX 6000 Ada Generation\",\n  2025,  \"NVIDIA GeForce RTX 5090\",    \"NVIDIA RTX Pro 6000 Blackwell\"\n)\n\nsame &lt;- pairs |&gt;\n  left_join(launch, by = c(\"gaming\" = \"hardware_name\")) |&gt;\n  left_join(\n    launch,\n    by = c(\"pro\" = \"hardware_name\"),\n    suffix = c(\"_gaming\", \"_pro\")\n  ) |&gt;\n  mutate(times = round(release_price_usd_pro / release_price_usd_gaming, 1))\n\nsame |&gt;\n  select(year, gaming, pro)\n\n# A tibble: 5 x 3\n   year gaming                     pro                           \n  &lt;dbl&gt; &lt;chr&gt;                      &lt;chr&gt;                         \n1  2013 NVIDIA GeForce GTX TITAN   NVIDIA Quadro K6000           \n2  2016 NVIDIA GeForce GTX 1080 Ti NVIDIA Quadro P6000           \n3  2020 NVIDIA GeForce RTX 3090    NVIDIA RTX A6000              \n4  2022 NVIDIA GeForce RTX 4090    NVIDIA RTX 6000 Ada Generation\n5  2025 NVIDIA GeForce RTX 5090    NVIDIA RTX Pro 6000 Blackwell"
+  },
+  {
+    "objectID": "money.html#check-the-chips-match",
+    "href": "money.html#check-the-chips-match",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Check the chips match",
+    "text": "Check the chips match\nCompare the die size and transistor count of each pair.\n\nsame |&gt;\n  select(year, die_size_mm_2_gaming, die_size_mm_2_pro)\n\n# A tibble: 5 x 3\n   year die_size_mm_2_gaming die_size_mm_2_pro\n  &lt;dbl&gt;                &lt;dbl&gt;             &lt;dbl&gt;\n1  2013                  561               561\n2  2016                  471               471\n3  2020                  628               628\n4  2022                  608               608\n5  2025                  750               750\n\nsame |&gt;\n  select(year, transistors_millions_gaming, transistors_millions_pro)\n\n# A tibble: 5 x 3\n   year transistors_millions_gaming transistors_millions_pro\n  &lt;dbl&gt;                       &lt;dbl&gt;                    &lt;dbl&gt;\n1  2013                        7080                     7080\n2  2016                       11800                    11800\n3  2020                       28300                    28300\n4  2022                       76300                    76300\n5  2025                       92200                    92200\n\n\nEvery pair has the same die size and the same number of transistors, so each pair is the same chip."
+  },
+  {
+    "objectID": "money.html#price-gap",
+    "href": "money.html#price-gap",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "Price gap",
+    "text": "Price gap\nCompare the launch prices of each pair.\n\nsame |&gt;\n  select(year, release_price_usd_gaming, release_price_usd_pro, times)\n\n# A tibble: 5 x 4\n   year release_price_usd_gaming release_price_usd_pro times\n  &lt;dbl&gt;                    &lt;dbl&gt;                 &lt;dbl&gt; &lt;dbl&gt;\n1  2013                      999                  5265   5.3\n2  2016                      699                  5999   8.6\n3  2020                     1499                  4649   3.1\n4  2022                     1599                  6799   4.3\n5  2025                     1999                 13250   6.6\n\n\nThe pro card cost 3.1 to 8.6 times more than the gaming card with the same chip, and the gap was already there in 2013 and 2016."
+  },
+  {
+    "objectID": "money.html#ai-disclosure",
+    "href": "money.html#ai-disclosure",
+    "title": "Report 2: NVIDIA’s business",
+    "section": "AI Disclosure",
+    "text": "AI Disclosure\nClaude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.\n\n← Back to the landing page"
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Same Chip, Two Worlds",
+    "section": "",
+    "text": "A GPU (graphics processing unit) is the chip that draws 3D graphics in games. It works by doing thousands of small math problems at the same time, and that turns out to be exactly what training AI needs. Since ChatGPT launched in 2022, the same kind of chip that sits in a gaming PC has become the most wanted hardware in AI data centres. This page looks at how fast these chips got, how much they cost, and how NVIDIA’s business changed.\nQuestion: How did a gaming chip become the most expensive thing in AI?"
+  },
+  {
+    "objectID": "index.html#background",
+    "href": "index.html#background",
+    "title": "Same Chip, Two Worlds",
+    "section": "",
+    "text": "A GPU (graphics processing unit) is the chip that draws 3D graphics in games. It works by doing thousands of small math problems at the same time, and that turns out to be exactly what training AI needs. Since ChatGPT launched in 2022, the same kind of chip that sits in a gaming PC has become the most wanted hardware in AI data centres. This page looks at how fast these chips got, how much they cost, and how NVIDIA’s business changed.\nQuestion: How did a gaming chip become the most expensive thing in AI?"
+  },
+  {
+    "objectID": "index.html#our-reports",
+    "href": "index.html#our-reports",
+    "title": "Same Chip, Two Worlds",
+    "section": "Our reports",
+    "text": "Our reports\nThe full analysis is split into three reports. Each one runs its own code from the raw data.\n\n\n\nReport\nWhat it answers\n\n\n\n\nReport 1: Chip speed\nHow fast did GPUs get, and how do NVIDIA, AMD and Intel compare?\n\n\nReport 2: NVIDIA’s business\nHow much of NVIDIA’s money comes from data centres, and does it charge businesses more for the same chip?\n\n\nReport 3: Store prices in 10 countries\nDid gaming GPU prices go up everywhere in 2026? (t test and F test)\n\n\nSlides\nOur 5 minute talk"
+  },
+  {
+    "objectID": "index.html#packages",
+    "href": "index.html#packages",
+    "title": "Same Chip, Two Worlds",
+    "section": "Packages",
+    "text": "Packages\nLoad the packages for reading and cleaning the data.\n\nlibrary(tidyverse)\nlibrary(janitor)\nlibrary(here)"
+  },
+  {
+    "objectID": "index.html#load-the-data",
+    "href": "index.html#load-the-data",
+    "title": "Same Chip, Two Worlds",
+    "section": "Load the data",
+    "text": "Load the data\nRead the Epoch AI chip data from the data folder and clean the column names.\n\nchips &lt;- read_csv(here(\"data\", \"ml_hardware.csv\")) |&gt;\n  clean_names()\n\ndim(chips)\n\n[1] 183  40\n\n\nThe dataset has 183 rows and 40 columns, with one row per chip."
+  },
+  {
+    "objectID": "index.html#look-at-the-data",
+    "href": "index.html#look-at-the-data",
+    "title": "Same Chip, Two Worlds",
+    "section": "Look at the data",
+    "text": "Look at the data\nCheck the columns we use.\n\nused &lt;- chips |&gt;\n  select(\n    hardware_name,\n    manufacturer,\n    type,\n    release_date,\n    release_price_usd,\n    ml_op_s\n  )\n\nglimpse(used)\n\nRows: 183\nColumns: 6\n$ hardware_name     &lt;chr&gt; \"NVIDIA VR200 (Vera Rubin)\", \"Google TPU v8i\", \"AMD ~\n$ manufacturer      &lt;chr&gt; \"NVIDIA\", \"Google\", \"AMD\", \"Meta\", \"Microsoft\", \"Ama~\n$ type              &lt;chr&gt; \"GPU\", \"TPU\", \"GPU\", \"Other\", \"GPU\", \"GPU\", \"TPU\", \"~\n$ release_date      &lt;date&gt; 2026-09-30, 2026-08-02, 2026-07-23, 2026-03-11, 202~\n$ release_price_usd &lt;dbl&gt; NA, 17500, NA, NA, NA, NA, 12000, NA, 43000, NA, 300~\n$ ml_op_s           &lt;dbl&gt; 1.7500e+16, 1.0100e+16, 2.0100e+16, 1.2000e+15, 5.07~"
+  },
+  {
+    "objectID": "index.html#missing-values",
+    "href": "index.html#missing-values",
+    "title": "Same Chip, Two Worlds",
+    "section": "Missing values",
+    "text": "Missing values\nCount the missing values in each column we use.\n\ncolSums(is.na(used))\n\n    hardware_name      manufacturer              type      release_date \n                0                 1                18                18 \nrelease_price_usd           ml_op_s \n              123                 0 \n\n\nOnly 60 of the 183 chips have a launch price (123 are missing), and 18 chips have no release date."
+  },
+  {
+    "objectID": "index.html#chips-per-company",
+    "href": "index.html#chips-per-company",
+    "title": "Same Chip, Two Worlds",
+    "section": "Chips per company",
+    "text": "Chips per company\nCount the chips from each company.\n\nby_maker &lt;- chips |&gt;\n  count(manufacturer) |&gt;\n  arrange(desc(n))\n\nhead(by_maker, 8)\n\n# A tibble: 8 x 2\n  manufacturer        n\n  &lt;chr&gt;           &lt;int&gt;\n1 NVIDIA             91\n2 Huawei             20\n3 Google             11\n4 AMD                10\n5 Cambricon          10\n6 Kunlunxin Baidu     8\n7 Intel               6\n8 Amazon AWS          4\n\n\nNVIDIA makes 91 of the 183 chips, which is about half."
+  },
+  {
+    "objectID": "index.html#clean-the-data",
+    "href": "index.html#clean-the-data",
+    "title": "Same Chip, Two Worlds",
+    "section": "Clean the data",
+    "text": "Clean the data\nKeep NVIDIA chips with a release date and tag each one as gaming or data centre from its name.\n\nnvidia &lt;- chips |&gt;\n  filter(manufacturer == \"NVIDIA\", !is.na(release_date)) |&gt;\n  mutate(\n    gaming = str_detect(hardware_name, \"GeForce|Titan|TITAN\"),\n    market = if_else(gaming, \"Gaming\", \"Data centre\")\n  )\n\ncount(nvidia, market)\n\n# A tibble: 2 x 2\n  market          n\n  &lt;chr&gt;       &lt;int&gt;\n1 Data centre    71\n2 Gaming         18\n\n\nThis leaves 89 NVIDIA chips: 71 data centre and 18 gaming."
+  },
+  {
+    "objectID": "index.html#data-summary",
+    "href": "index.html#data-summary",
+    "title": "Same Chip, Two Worlds",
+    "section": "Data summary",
+    "text": "Data summary\nCompare the two groups of NVIDIA chips.\n\nby_market &lt;- nvidia |&gt;\n  group_by(market) |&gt;\n  summarise(\n    chips = n(),\n    with_price = sum(!is.na(release_price_usd)),\n    median_price = median(release_price_usd, na.rm = TRUE),\n    median_tflops = round(median(ml_op_s / 1e12, na.rm = TRUE), 1),\n    .groups = \"drop\"\n  )\n\nby_market\n\n# A tibble: 2 x 5\n  market      chips with_price median_price median_tflops\n  &lt;chr&gt;       &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;         &lt;dbl&gt;\n1 Data centre    71         34        6150.         125  \n2 Gaming         18         17         999           11.7\n\n\nThe median data centre chip launched at $6,150 and the median gaming card at $999. Data centre chips are also about 10 times faster."
+  },
+  {
+    "objectID": "index.html#the-answer",
+    "href": "index.html#the-answer",
+    "title": "Same Chip, Two Worlds",
+    "section": "The answer",
+    "text": "The answer\nGPUs do exactly the math AI needs. AI demand turned data centres into 90% of NVIDIA’s sales. NVIDIA was already charging businesses 3 to 9 times more for the same chip, long before ChatGPT, so AI money arrived at those prices. And now gamers are competing for the same supply, which pushed store prices up about 43% in 2026 across all 10 countries we checked."
+  },
+  {
+    "objectID": "index.html#limitations",
+    "href": "index.html#limitations",
+    "title": "Same Chip, Two Worlds",
+    "section": "Limitations",
+    "text": "Limitations\n\nOnly some chips have a launch price, and launch price is not what people paid in stores.\nSpeeds are measured in different number formats, so newer chips look a bit better than in a perfectly fair test.\nGaming vs data centre is guessed from the chip’s name, so workstation cards count as data centre.\nWe mostly looked at NVIDIA, with AMD and Intel only on the comparison chart and in the store prices.\nStore prices come from one survey (TechSpot), and the country test depends a lot on the RTX 5090, which more than doubled.\nThe reasons prices went up (supply going to data centres, memory makers shifting) come from news reports, not from our data."
+  },
+  {
+    "objectID": "index.html#useful-links",
+    "href": "index.html#useful-links",
+    "title": "Same Chip, Two Worlds",
+    "section": "Useful links",
+    "text": "Useful links\n\nOur slides\nReport 1: Chip speed\nReport 2: NVIDIA’s business\nReport 3: Store prices in 10 countries\nSources and packages (CITATION.md)\nEpoch AI: Machine Learning Hardware data\nEpoch AI: data documentation\nTechSpot: Q4 2026 GPU pricing update\nNVIDIA FY2026 results\nNVIDIA 10-K filings on SEC EDGAR"
+  },
+  {
+    "objectID": "index.html#licence",
+    "href": "index.html#licence",
+    "title": "Same Chip, Two Worlds",
+    "section": "Licence",
+    "text": "Licence\nPublished at https://louisbelot.github.io/232-gpu/. Source code: https://github.com/louisbelot/232-gpu.\nOur text, code and charts are shared under CC BY 4.0. The Epoch AI data is also CC BY 4.0. Photos keep their own licences, listed in CITATION.md."
+  },
+  {
+    "objectID": "index.html#ai-disclosure",
+    "href": "index.html#ai-disclosure",
+    "title": "Same Chip, Two Worlds",
+    "section": "AI Disclosure",
+    "text": "AI Disclosure\nClaude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything."
+  },
+  {
+    "objectID": "speed.html",
+    "href": "speed.html",
+    "title": "Report 1: Chip speed",
+    "section": "",
+    "text": "This report uses the Epoch AI Machine Learning Hardware data (CC BY 4.0)."
+  },
+  {
+    "objectID": "speed.html#packages",
+    "href": "speed.html#packages",
+    "title": "Report 1: Chip speed",
+    "section": "Packages",
+    "text": "Packages\nLoad the packages for reading, cleaning and plotting the data.\n\nlibrary(tidyverse)\nlibrary(janitor)\nlibrary(here)\nlibrary(showtext)\nlibrary(scales)"
+  },
+  {
+    "objectID": "speed.html#font-and-colours",
+    "href": "speed.html#font-and-colours",
+    "title": "Report 1: Chip speed",
+    "section": "Font and colours",
+    "text": "Font and colours\nSet the chart font and the colours used in every chart.\n\nfont_add(\n  \"lato\",\n  regular = here(\"fonts\", \"Lato-Regular.ttf\"),\n  bold = here(\"fonts\", \"Lato-Bold.ttf\")\n)\nshowtext_auto()\n\ncolours &lt;- c(\"Gaming\" = \"#555555\", \"Data centre\" = \"#76B900\")\nbrand_colours &lt;- c(\n  \"NVIDIA\" = \"#76B900\",\n  \"AMD\" = \"#d62728\",\n  \"Intel\" = \"#1f77b4\"\n)"
+  },
+  {
+    "objectID": "speed.html#load-the-data",
+    "href": "speed.html#load-the-data",
+    "title": "Report 1: Chip speed",
+    "section": "Load the data",
+    "text": "Load the data\nRead the Epoch AI chip data from the data folder and clean the column names.\n\nchips &lt;- read_csv(here(\"data\", \"ml_hardware.csv\")) |&gt;\n  clean_names()\n\ndim(chips)\n\n[1] 183  40\n\n\nThe dataset has 183 rows and 40 columns, with one row per chip."
+  },
+  {
+    "objectID": "speed.html#clean-the-data",
+    "href": "speed.html#clean-the-data",
+    "title": "Report 1: Chip speed",
+    "section": "Clean the data",
+    "text": "Clean the data\nKeep NVIDIA chips with a release date and tag each one as gaming or data centre from its name.\n\nnvidia &lt;- chips |&gt;\n  filter(manufacturer == \"NVIDIA\", !is.na(release_date)) |&gt;\n  mutate(\n    gaming = str_detect(hardware_name, \"GeForce|Titan|TITAN\"),\n    market = if_else(gaming, \"Gaming\", \"Data centre\")\n  )\n\ncount(nvidia, market)\n\n# A tibble: 2 x 2\n  market          n\n  &lt;chr&gt;       &lt;int&gt;\n1 Data centre    71\n2 Gaming         18\n\n\nThis leaves 89 NVIDIA chips: 71 data centre and 18 gaming."
+  },
+  {
+    "objectID": "speed.html#speed-data",
+    "href": "speed.html#speed-data",
+    "title": "Report 1: Chip speed",
+    "section": "Speed data",
+    "text": "Speed data\nKeep chips with a speed and change it to trillions of operations per second.\n\nfast &lt;- nvidia |&gt;\n  filter(ml_op_s &gt; 0) |&gt;\n  mutate(tflops = ml_op_s / 1e12)\n\nfast |&gt;\n  select(hardware_name, release_date, tflops) |&gt;\n  arrange(desc(tflops)) |&gt;\n  head(3)\n\n# A tibble: 3 x 3\n  hardware_name                  release_date tflops\n  &lt;chr&gt;                          &lt;date&gt;        &lt;dbl&gt;\n1 NVIDIA VR200 (Vera Rubin)      2026-09-30    17500\n2 NVIDIA GB300 (Blackwell Ultra) 2025-08-22     5000\n3 NVIDIA GB200                   2025-02-15     5000\n\n\nThe fastest NVIDIA chip is the VR200 (Vera Rubin) at 17,500 trillion operations per second."
+  },
+  {
+    "objectID": "speed.html#speed-over-time",
+    "href": "speed.html#speed-over-time",
+    "title": "Report 1: Chip speed",
+    "section": "Speed over time",
+    "text": "Speed over time\nEach dot is an NVIDIA chip, and the y axis goes up by 10 times on every line.\n\nggplot(fast, aes(release_date, tflops, colour = market)) +\n  geom_point(size = 3, alpha = 0.8) +\n  scale_y_log10(labels = label_comma()) +\n  scale_colour_manual(values = colours) +\n  labs(x = NULL, y = \"trillion ops per second\", colour = NULL) +\n  theme_minimal(base_family = \"lato\", base_size = 22) +\n  theme(legend.position = \"top\", panel.grid.minor = element_blank())\n\n\n\n\n\n\n\n\nThe GTX 580 from 2010 did 1.58 trillion operations per second, so the newest chip is about 11,000 times faster."
+  },
+  {
+    "objectID": "speed.html#how-fast-speed-doubles",
+    "href": "speed.html#how-fast-speed-doubles",
+    "title": "Report 1: Chip speed",
+    "section": "How fast speed doubles",
+    "text": "How fast speed doubles\nFit a line to log2 of speed against time, so the slope is how many doublings happen per year.\n\ntrend &lt;- lm(log2(tflops) ~ decimal_date(release_date), data = fast)\n\nsummary(trend)\n\n\nCall:\nlm(formula = log2(tflops) ~ decimal_date(release_date), data = fast)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-4.3265 -0.8390  0.2108  1.0218  2.3039 \n\nCoefficients:\n                             Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)                -1574.0287    79.9479  -19.69   &lt;2e-16 ***\ndecimal_date(release_date)     0.7826     0.0396   19.76   &lt;2e-16 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 1.466 on 87 degrees of freedom\nMultiple R-squared:  0.8178,    Adjusted R-squared:  0.8157 \nF-statistic: 390.6 on 1 and 87 DF,  p-value: &lt; 2.2e-16\n\n1 / coef(trend)[2]\n\ndecimal_date(release_date) \n                  1.277768 \n\n\nThe slope is 0.78 doublings per year, so speed doubles about every 1.3 years. The R squared is 0.82."
+  },
+  {
+    "objectID": "speed.html#nvidia-vs-amd-vs-intel",
+    "href": "speed.html#nvidia-vs-amd-vs-intel",
+    "title": "Report 1: Chip speed",
+    "section": "NVIDIA vs AMD vs Intel",
+    "text": "NVIDIA vs AMD vs Intel\nKeep chips from the three big GPU makers and compare them.\n\nbig3 &lt;- chips |&gt;\n  filter(\n    manufacturer %in% c(\"NVIDIA\", \"AMD\", \"Intel\"),\n    !is.na(release_date),\n    ml_op_s &gt; 0\n  ) |&gt;\n  mutate(tflops = ml_op_s / 1e12)\n\nmakers &lt;- big3 |&gt;\n  group_by(manufacturer) |&gt;\n  summarise(\n    chips = n(),\n    fastest = max(tflops),\n    .groups = \"drop\"\n  )\n\nmakers\n\n# A tibble: 3 x 3\n  manufacturer chips fastest\n  &lt;chr&gt;        &lt;int&gt;   &lt;dbl&gt;\n1 AMD             10   20100\n2 Intel            5    1678\n3 NVIDIA          89   17500\n\n\nNVIDIA has 89 chips, AMD has 10 and Intel has 5. AMD’s fastest chip (20,100) is faster than NVIDIA’s fastest (17,500)."
+  },
+  {
+    "objectID": "speed.html#big-3-chart",
+    "href": "speed.html#big-3-chart",
+    "title": "Report 1: Chip speed",
+    "section": "Big 3 chart",
+    "text": "Big 3 chart\nPlot the three makers on the same chart.\n\nggplot(big3, aes(release_date, tflops, colour = manufacturer)) +\n  geom_point(size = 3, alpha = 0.8) +\n  scale_y_log10(labels = label_comma()) +\n  scale_colour_manual(values = brand_colours) +\n  labs(x = NULL, y = \"trillion ops per second\", colour = NULL) +\n  theme_minimal(base_family = \"lato\", base_size = 22) +\n  theme(legend.position = \"top\")"
+  },
+  {
+    "objectID": "speed.html#price-vs-speed",
+    "href": "speed.html#price-vs-speed",
+    "title": "Report 1: Chip speed",
+    "section": "Price vs speed",
+    "text": "Price vs speed\nKeep chips with a launch price and plot price against speed, with both axes going up by 10 times on every line.\n\npriced &lt;- fast |&gt;\n  filter(!is.na(release_price_usd))\n\nnrow(priced)\n\n[1] 51\n\nggplot(priced, aes(tflops, release_price_usd, colour = market)) +\n  geom_point(size = 3, alpha = 0.8) +\n  scale_x_log10(labels = label_comma()) +\n  scale_y_log10(labels = label_dollar(accuracy = 1)) +\n  scale_colour_manual(values = colours) +\n  labs(x = \"trillion ops per second\", y = \"launch price\", colour = NULL) +\n  theme_minimal(base_family = \"lato\", base_size = 22) +\n  theme(legend.position = \"top\", panel.grid.minor = element_blank())\n\n\n\n\n\n\n\n\nOnly 51 of the 89 NVIDIA chips have a launch price, so this chart leaves out the other 38."
+  },
+  {
+    "objectID": "speed.html#ai-disclosure",
+    "href": "speed.html#ai-disclosure",
+    "title": "Report 1: Chip speed",
+    "section": "AI Disclosure",
+    "text": "AI Disclosure\nClaude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.\n\n← Back to the landing page"
+  },
+  {
+    "objectID": "prices.html",
+    "href": "prices.html",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "",
+    "text": "This report uses TechSpot’s Q4 2026 survey of the cheapest in-stock prices for 14 gaming cards in 10 countries."
+  },
+  {
+    "objectID": "prices.html#packages",
+    "href": "prices.html#packages",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Packages",
+    "text": "Packages\nLoad the packages for reading, cleaning and plotting the data.\n\nlibrary(tidyverse)\nlibrary(janitor)\nlibrary(here)\nlibrary(showtext)\nlibrary(scales)"
+  },
+  {
+    "objectID": "prices.html#font-and-colours",
+    "href": "prices.html#font-and-colours",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Font and colours",
+    "text": "Font and colours\nSet the chart font and the colours used in every chart.\n\nfont_add(\n  \"lato\",\n  regular = here(\"fonts\", \"Lato-Regular.ttf\"),\n  bold = here(\"fonts\", \"Lato-Bold.ttf\")\n)\nshowtext_auto()\n\ncolours &lt;- c(\"Gaming\" = \"#555555\", \"Data centre\" = \"#76B900\")\nbrand_colours &lt;- c(\n  \"NVIDIA\" = \"#76B900\",\n  \"AMD\" = \"#d62728\",\n  \"Intel\" = \"#1f77b4\"\n)"
+  },
+  {
+    "objectID": "prices.html#load-the-prices",
+    "href": "prices.html#load-the-prices",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Load the prices",
+    "text": "Load the prices\nRead the prices we typed from TechSpot and work out the change from February to October 2026 in each country’s own currency.\n\nprices &lt;- read_csv(here(\"data\", \"gpu_prices_by_country.csv\")) |&gt;\n  filter(!is.na(feb_2026), !is.na(oct_2026)) |&gt;\n  mutate(change = oct_2026 / feb_2026 - 1)\n\ndim(prices)\n\n[1] 136   7\n\nn_distinct(prices$card)\n\n[1] 14\n\nn_distinct(prices$country)\n\n[1] 10\n\n\nThere are 136 card and country pairs with both prices, covering 14 cards and 10 countries."
+  },
+  {
+    "objectID": "prices.html#change-by-country",
+    "href": "prices.html#change-by-country",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Change by country",
+    "text": "Change by country\nWork out the average change in each country.\n\nby_country &lt;- prices |&gt;\n  group_by(country) |&gt;\n  summarise(\n    cards = n(),\n    went_up = sum(change &gt; 0),\n    mean_change = round(mean(change) * 100, 1),\n    .groups = \"drop\"\n  ) |&gt;\n  arrange(desc(mean_change))\n\nby_country\n\n# A tibble: 10 x 4\n   country     cards went_up mean_change\n   &lt;chr&gt;       &lt;int&gt;   &lt;int&gt;       &lt;dbl&gt;\n 1 Poland         14      14        53.5\n 2 USA            14      14        51.5\n 3 Canada         14      14        48.5\n 4 Germany        14      14        43.9\n 5 India          14      14        43.1\n 6 UK             13      13        42.3\n 7 Netherlands    14      14        42.1\n 8 Philippines    12      12        40.3\n 9 Brazil         14      14        31.2\n10 Australia      13      12        30.2\n\n\nPrices went up in every country, from 30.2% in Australia to 53.5% in Poland. Only 1 of the 136 prices did not go up (the Arc B580 in Australia stayed the same)."
+  },
+  {
+    "objectID": "prices.html#did-prices-really-go-up",
+    "href": "prices.html#did-prices-really-go-up",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Did prices really go up?",
+    "text": "Did prices really go up?\nA one-sample t test checks if the average change is different from zero.\n\nt.test(prices$change)\n\n\n    One Sample t-test\n\ndata:  prices$change\nt = 16.502, df = 135, p-value &lt; 2.2e-16\nalternative hypothesis: true mean is not equal to 0\n95 percent confidence interval:\n 0.3765508 0.4790943\nsample estimates:\nmean of x \n0.4278226 \n\n\nThe average rise is 42.8% with a 95% confidence interval of 37.7% to 47.9%, and the p value is far below 0.05."
+  },
+  {
+    "objectID": "prices.html#f-test",
+    "href": "prices.html#f-test",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "F test",
+    "text": "F test\nA two-way ANOVA checks if the change depends on the card and on the country.\n\nsummary(aov(change ~ card + country, data = prices))\n\n             Df Sum Sq Mean Sq F value  Pr(&gt;F)    \ncard         13  8.551  0.6578  24.486 &lt; 2e-16 ***\ncountry       9  0.753  0.0837   3.114 0.00221 ** \nResiduals   113  3.036  0.0269                    \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\n\nBoth matter. The card has the bigger effect (F = 24.5, p &lt; 0.001) and the country has a smaller one (F = 3.1, p = 0.002)."
+  },
+  {
+    "objectID": "prices.html#change-by-brand",
+    "href": "prices.html#change-by-brand",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Change by brand",
+    "text": "Change by brand\nWork out the average change for NVIDIA, AMD and Intel cards.\n\nby_brand &lt;- prices |&gt;\n  group_by(brand) |&gt;\n  summarise(\n    cards = n(),\n    mean_change = round(mean(change) * 100, 1),\n    .groups = \"drop\"\n  ) |&gt;\n  arrange(desc(mean_change))\n\nby_brand\n\n# A tibble: 3 x 3\n  brand  cards mean_change\n  &lt;chr&gt;  &lt;int&gt;       &lt;dbl&gt;\n1 NVIDIA    80        49.6\n2 Intel     16        33.5\n3 AMD       40        32.8\n\n\nNVIDIA cards went up 49.6% on average, Intel 33.5% and AMD 32.8%."
+  },
+  {
+    "objectID": "prices.html#f-test-by-brand",
+    "href": "prices.html#f-test-by-brand",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "F test by brand",
+    "text": "F test by brand\nCheck if the three brands really went up by different amounts, with and without the RTX 5090.\n\nsummary(aov(change ~ brand, data = prices))\n\n             Df Sum Sq Mean Sq F value  Pr(&gt;F)   \nbrand         2  0.915  0.4576   5.328 0.00595 **\nResiduals   133 11.425  0.0859                   \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nno_5090 &lt;- prices |&gt;\n  filter(card != \"RTX 5090\")\n\nsummary(aov(change ~ brand, data = no_5090))\n\n             Df Sum Sq Mean Sq F value Pr(&gt;F)\nbrand         2 0.0927 0.04637   1.974  0.143\nResiduals   123 2.8886 0.02348               \n\n\nThe brands are different with every card included (p = 0.006), but not once the RTX 5090 is taken out (p = 0.143). So most of NVIDIA’s bigger rise comes from that one card."
+  },
+  {
+    "objectID": "prices.html#country-chart",
+    "href": "prices.html#country-chart",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Country chart",
+    "text": "Country chart\nEach box shows the spread of price changes for the cards in one country, and the line in the middle is the median.\n\nggplot(prices, aes(change, fct_reorder(country, change))) +\n  geom_boxplot(fill = \"#76B900\", alpha = 0.6) +\n  geom_vline(xintercept = 0, linetype = \"dashed\") +\n  scale_x_continuous(labels = label_percent()) +\n  labs(x = \"price change, Feb to Oct 2026\", y = NULL) +\n  theme_minimal(base_family = \"lato\", base_size = 22)\n\n\n\n\n\n\n\n\nEvery box sits to the right of the dashed 0% line, and the dots far to the right are the RTX 5090."
+  },
+  {
+    "objectID": "prices.html#why-gpu-prices-went-up",
+    "href": "prices.html#why-gpu-prices-went-up",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "Why GPU prices went up",
+    "text": "Why GPU prices went up\n\nAI pays more. One data centre chip sells for $30,000 or more, while a gaming card sells for about $2,000. NVIDIA kept about 75 cents of every dollar of sales as gross profit in its last quarter of FY2026.\nAI goes first. NVIDIA and the memory makers send chips and memory to data centres before gaming cards, because that is where the money is. NVIDIA’s CFO said supply limits would hurt gaming in 2026.\nGamers get less. There are fewer gaming cards but just as many people want them. Less supply and the same demand means higher prices."
+  },
+  {
+    "objectID": "prices.html#ai-disclosure",
+    "href": "prices.html#ai-disclosure",
+    "title": "Report 3: Store prices in 10 countries",
+    "section": "AI Disclosure",
+    "text": "AI Disclosure\nClaude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.\n\n← Back to the landing page"
+  }
+]
