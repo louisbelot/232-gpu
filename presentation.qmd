@@ -1,0 +1,814 @@
+---
+pagetitle: "Same Chip, Two Worlds"
+author: "Group 5: Louis Belot, Kosta Nojkovic, James Kim, Tenzin Bray"
+format:
+  revealjs:
+    theme: [simple, style.scss]
+    include-in-header: font.html
+    slide-number: true
+    transition: none
+    center: false
+    embed-resources: true
+    code-line-numbers: false
+    width: 1280
+    height: 720
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    fig.showtext: true
+    dev.args:
+      bg: "white"
+---
+
+## Packages {visibility="hidden"}
+
+Load the packages for reading, cleaning and plotting the data.
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(here)
+library(showtext)
+library(scales)
+```
+
+## Font and colours {visibility="hidden"}
+
+Set the chart font and the colours used in every chart.
+
+```{r}
+font_add(
+  "lato",
+  regular = here("fonts", "Lato-Regular.ttf"),
+  bold = here("fonts", "Lato-Bold.ttf")
+)
+showtext_auto()
+
+colours <- c("Gaming" = "#555555", "Data centre" = "#76B900")
+```
+
+## Load the data {visibility="hidden"}
+
+Read the Epoch AI chip data from the data folder and clean the column names.
+
+```{r}
+#| label: load
+chips <- read_csv(here("data", "ml_hardware.csv")) |>
+  clean_names()
+
+dim(chips)
+```
+
+## Clean the data {visibility="hidden"}
+
+Keep NVIDIA chips with a release date and tag each one as gaming or data centre from its name.
+
+```{r}
+#| label: clean
+nvidia <- chips |>
+  filter(manufacturer == "NVIDIA", !is.na(release_date)) |>
+  mutate(
+    gaming = str_detect(hardware_name, "GeForce|Titan|TITAN"),
+    market = if_else(gaming, "Gaming", "Data centre")
+  )
+
+count(nvidia, market)
+```
+
+## Speed data {visibility="hidden"}
+
+Keep chips with a speed, change it to trillions of operations per second, and pick the two chips to label.
+
+```{r}
+fast <- nvidia |>
+  filter(ml_op_s > 0) |>
+  mutate(
+    tflops = ml_op_s / 1e12,
+    name = str_remove(hardware_name, "NVIDIA "),
+    name = str_remove(name, "GeForce ")
+  )
+
+gtx580 <- fast |>
+  filter(name == "GTX 580")
+
+top <- fast |>
+  arrange(desc(tflops)) |>
+  head(1)
+
+ends <- bind_rows(gtx580, top)
+
+ends
+```
+
+## Speed trend {visibility="hidden"}
+
+Fit a line to log2 of speed against time, so the slope is doublings per year.
+
+```{r}
+trend <- lm(log2(tflops) ~ decimal_date(release_date), data = fast)
+
+summary(trend)
+
+doubling <- 1 / coef(trend)[2]
+
+doubling
+```
+
+## Revenue data {visibility="hidden"}
+
+Read NVIDIA's revenue and make one row per year per market.
+
+```{r}
+money <- read_csv(here("data", "nvidia_revenue.csv"))
+
+long <- money |>
+  pivot_longer(
+    c(data_center_musd, gaming_musd),
+    names_to = "market",
+    values_to = "musd"
+  ) |>
+  mutate(
+    market = if_else(market == "gaming_musd", "Gaming", "Data centre"),
+    billions = musd / 1000
+  )
+
+long
+```
+
+## Same chip data {visibility="hidden"}
+
+Match gaming and pro cards that use the same chip and add the RTX 5090, which is not in the Epoch data yet.
+
+```{r}
+rtx5090 <- tibble(
+  hardware_name = "NVIDIA GeForce RTX 5090",
+  release_price_usd = 1999,
+  die_size_mm_2 = 750,
+  transistors_millions = 92200
+)
+
+launch <- chips |>
+  select(
+    hardware_name,
+    release_price_usd,
+    die_size_mm_2,
+    transistors_millions
+  ) |>
+  bind_rows(rtx5090)
+
+pairs <- tribble(
+  ~year, ~gaming,                      ~pro,
+  2013,  "NVIDIA GeForce GTX TITAN",   "NVIDIA Quadro K6000",
+  2016,  "NVIDIA GeForce GTX 1080 Ti", "NVIDIA Quadro P6000",
+  2020,  "NVIDIA GeForce RTX 3090",    "NVIDIA RTX A6000",
+  2022,  "NVIDIA GeForce RTX 4090",    "NVIDIA RTX 6000 Ada Generation",
+  2025,  "NVIDIA GeForce RTX 5090",    "NVIDIA RTX Pro 6000 Blackwell"
+)
+
+same <- pairs |>
+  left_join(launch, by = c("gaming" = "hardware_name")) |>
+  left_join(
+    launch,
+    by = c("pro" = "hardware_name"),
+    suffix = c("_gaming", "_pro")
+  ) |>
+  mutate(
+    times = release_price_usd_pro / release_price_usd_gaming,
+    gap = paste0(round(times, 1), "x"),
+    gaming_name = str_remove(gaming, "NVIDIA GeForce "),
+    pro_name = str_remove(pro, "NVIDIA "),
+    pro_name = str_remove(pro_name, " Generation"),
+    label = paste0(gaming_name, " vs ", pro_name, " (", year, ")"),
+    label = fct_reorder(label, year)
+  )
+
+same
+```
+
+## Country data {visibility="hidden"}
+
+Read TechSpot's store prices for 14 gaming cards in 10 countries, work out the change from February to October 2026, and run the t test and F test.
+
+```{r}
+#| label: country
+file <- here("data", "gpu_prices_by_country.csv")
+
+prices <- read_csv(file) |>
+  filter(!is.na(feb_2026), !is.na(oct_2026)) |>
+  mutate(change = oct_2026 / feb_2026 - 1)
+
+t.test(prices$change)
+summary(aov(change ~ card + country, data = prices))
+```
+
+## Country numbers {visibility="hidden"}
+
+Save the country p value from the F test.
+
+```{r}
+ftest <- summary(aov(change ~ card + country, data = prices))[[1]]
+p_country <- ftest$`Pr(>F)`[2]
+
+p_country
+```
+
+## Bonus data {visibility="hidden"}
+
+Put $3,500 into an RTX 5090 or the S&P 500 in February 2026 and see what it is worth later.
+
+```{r}
+#| label: bonus
+rtx <- prices |>
+  filter(card == "RTX 5090", country == "USA") |>
+  select(feb_2026, sep_2026, oct_2026) |>
+  pivot_longer(everything(), names_to = "month", values_to = "value") |>
+  mutate(what = "RTX 5090")
+
+sp500 <- tibble(
+  month = c("feb_2026", "sep_2026", "oct_2026"),
+  close = c(6878.88, 7651.54, 7580.07),
+  value = 3500 * close / close[1],
+  what = "S&P 500"
+)
+
+race <- bind_rows(rtx, sp500) |>
+  mutate(month = factor(month,
+                        levels = c("feb_2026", "sep_2026", "oct_2026"),
+                        labels = c("Feb", "Sep", "Oct")))
+
+race
+```
+
+## Three kinds data {visibility="hidden"}
+
+Pick one gaming, one professional and one data centre chip from 2022.
+
+```{r}
+rtx4090 <- chips |>
+  filter(hardware_name == "NVIDIA GeForce RTX 4090")
+
+rtx6000 <- chips |>
+  filter(hardware_name == "NVIDIA RTX 6000 Ada Generation")
+
+h100 <- chips |>
+  filter(hardware_name == "NVIDIA H100 SXM5 80GB")
+
+bind_rows(rtx4090, rtx6000, h100) |>
+  select(hardware_name, release_date, release_price_usd)
+```
+
+## Numbers {visibility="hidden"}
+
+Work out the numbers that show up in the slide text.
+
+```{r}
+n_chips <- nrow(chips)
+n_priced <- sum(!is.na(chips$release_price_usd))
+n_dc <- sum(nvidia$market == "Data centre")
+n_gaming <- sum(nvidia$market == "Gaming")
+first_year <- year(min(chips$release_date, na.rm = TRUE))
+last_year <- year(max(chips$release_date, na.rm = TRUE))
+
+speedup <- top$tflops / gtx580$tflops
+
+first <- money |>
+  arrange(fiscal_year) |>
+  head(1)
+
+latest <- money |>
+  arrange(desc(fiscal_year)) |>
+  head(1)
+
+dc_x <- latest$data_center_musd / latest$gaming_musd
+share_last <- latest$data_center_musd / latest$total_revenue_musd
+```
+
+## Title {.pad-s}
+
+::: {.lead .huge .center}
+Same Chip, Two Worlds
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/gaming_pc.jpg){fig-align="center" height="300"}
+:::
+::: {.column width="50%"}
+![](images/data_centre.jpg){fig-align="center" height="300"}
+:::
+::::
+
+::: {.small-grey .center}
+Group 5 · Louis Belot, Kosta Nojkovic, James Kim, Tenzin Bray · FRST 232 · Dec 4, 2026
+:::
+
+::: {.credit}
+Photos: Jacek Halicki, CC BY-SA 4.0 · Carl Lender, CC BY 2.0
+:::
+
+::: {.notes}
+Hi everyone. We're Group 5: Louis, Kosta, James and Tenzin. On the left is a gaming computer, and on the right is a data centre, a massive building full of computers that run services like ChatGPT. They seem completely different, but they share one piece of hardware.
+:::
+
+## A computer {.pad-s}
+
+![](images/pc_parts.png){fig-align="center" height="610"}
+
+::: {.credit}
+Diagram: Gustavb, CC BY 2.5, labels added
+:::
+
+::: {.notes}
+First let's look inside a computer. We have the CPU which is our main processor, RAM stores what the computer is using right now, storage keeps your files, and the power supply runs everything. But we're focusing on one part: the graphics card, or GPU.
+:::
+
+## What is a GPU {.pad-s}
+
+:::: {.columns}
+::: {.column width="50%" .center}
+![](images/game.jpg){height="300"}
+
+[games]{.lead .mid}
+:::
+::: {.column width="50%" .center}
+![](images/animation.jpg){height="300"}
+
+[3D movies]{.lead .mid}
+:::
+::::
+
+::: {.lead .mid .center}
+millions of tiny math problems, all at once
+:::
+
+::: {.credit}
+SuperTuxKart: QwertyChouskie, CC BY-SA 4.0 · Big Buck Bunny: Blender Foundation, CC BY 3.0
+:::
+
+::: {.notes}
+So what makes a graphics card special? In a video game, it has to work out the colour and lighting of millions of pixels, about 60 times a second, using thousands of small cores at the same time. This is called parallel processing. Training AI is the same kind of job, billions of small calculations at once, so a chip built for games turned out to be perfect for AI.
+:::
+
+## The question {.pad-l}
+
+::: {.lead .big .center}
+How did a gaming chip become the most expensive thing in AI?
+:::
+
+::: {.notes}
+And this brings us to our main question. How did a gaming chip become one of the most expensive and important components in artificial intelligence?
+:::
+
+## History {.pad-m}
+
+:::: {.columns .timeline}
+::: {.column width="25%" .center}
+::: {.tl-top}
+![](images/geforce256.jpg){height="130"}
+:::
+
+[1999]{.lead .mid}
+
+[first GPU]{.lead .lbl .dark}
+:::
+::: {.column width="25%" .center}
+::: {.tl-top}
+[CUDA]{.lead .big .green}
+:::
+
+[2006]{.lead .mid}
+
+[GPU for any math]{.lead .lbl .dark}
+:::
+::: {.column width="25%" .center}
+::: {.tl-top}
+[AlexNet]{.lead .big .green}
+:::
+
+[2012]{.lead .mid}
+
+[2 × `r dollar(gtx580$release_price_usd)` gaming cards]{.lead .lbl .dark}
+:::
+::: {.column width="25%" .center}
+::: {.tl-top}
+[ChatGPT]{.lead .big .green}
+:::
+
+[2022]{.lead .mid}
+
+[everyone wants GPUs]{.lead .lbl .dark}
+:::
+::::
+
+::: {.credit}
+Photo: Hyins, public domain
+:::
+
+::: {.notes}
+In 1999, NVIDIA released the first GPU, the GeForce 256. In 2006, CUDA let developers use graphics cards for any kind of math. In 2012, an AI called AlexNet was trained on two gaming GPUs that cost \$499 each. In 2022, ChatGPT launched, and since AI runs on GPUs, demand for graphics cards exploded.
+:::
+
+## The data {.pad-m}
+
+:::: {.columns}
+::: {.column width="33%" .center}
+[`r n_chips` chips]{.lead .big}
+
+Epoch AI, *ML Hardware*
+
+`r first_year` to `r last_year` · CC BY 4.0
+:::
+::: {.column width="34%" .center}
+[`r nrow(money)` years]{.lead .big}
+
+NVIDIA annual reports
+
+gaming vs data centre sales
+:::
+::: {.column width="33%" .center}
+[10 countries]{.lead .big}
+
+TechSpot price survey
+
+14 gaming cards, 2026
+:::
+::::
+
+::: {.cite}
+Epoch AI (2026), "Data on Machine Learning Hardware," epoch.ai, accessed Nov 15, 2026 · NVIDIA Corporation, Form 10-K, FY`r first$fiscal_year` to FY`r latest$fiscal_year` · TechSpot (Nov 2026), "GPU Prices Are Spiraling Out of Control: Q4 2026 Update"
+:::
+
+::: {.notes}
+We used 3 datasets. Epoch AI tracks 183 AI chips from 2008 to 2026, with their speed, release dates and prices. NVIDIA's annual reports which compare gaming and data centre revenue over eight years. And a TechSpot survey which tracks 14 gaming cards across 10 countries.
+:::
+
+## Cleaning {.pad-s}
+
+[cleaning the data]{.lead .mid .grey}
+
+:::: {.columns}
+::: {.column width="66%" .code-big}
+```{r}
+#| ref-label: [load, clean]
+#| echo: true
+#| eval: false
+```
+:::
+::: {.column width="34%" .center}
+[`r nrow(nvidia)`]{.lead .big}
+
+NVIDIA chips with a release date
+
+[`r n_dc`]{.lead .big .green}
+
+data centre
+
+[`r n_gaming`]{.lead .big .dark}
+
+gaming
+:::
+::::
+
+::: {.notes}
+Before making charts, we cleaned the Epoch data. We kept the 89 NVIDIA chips with a release date and sorted them by name: GeForce or Titan means gaming, everything else is data centre. That's the two colours in our charts.
+:::
+
+## Speed {.pad-s}
+
+::: {.center}
+[×`r comma(round(speedup, -3))` faster, doubling every `r round(doubling, 1)` years]{.lead .mid .green}
+:::
+
+:::: {.columns}
+::: {.column width="38%" .code-col}
+```{r}
+#| ref-label: speed
+#| echo: true
+#| eval: false
+```
+:::
+::: {.column width="62%"}
+```{r}
+#| label: speed
+#| fig-width: 8.5
+#| fig-height: 6.2
+ggplot(fast,
+       aes(release_date, tflops, colour = market)) +
+  geom_point(size = 3) +
+  geom_text(data = ends, aes(label = name),
+            family = "lato", size = 7,
+            hjust = 1.1, vjust = -0.6,
+            colour = "black") +
+  scale_y_log10(labels = label_comma()) +
+  scale_colour_manual(values = colours) +
+  labs(x = NULL, y = "trillion ops per second",
+       colour = NULL) +
+  theme_minimal(base_family = "lato",
+                base_size = 26) +
+  theme(legend.position = "top") +
+  coord_cartesian(clip = "off")
+```
+:::
+::::
+
+::: {.cite}
+Data: Epoch AI (2026), Machine Learning Hardware, CC BY 4.0
+:::
+
+::: {.notes}
+This chart shows every NVIDIA chip by release date and speed. Each dot is one GPU. The vertical axis uses a logarithmic scale, so each step is ten times faster. The newest chip is about 11,000 times faster than the GTX 580, and performance doubles roughly every 1.3 years. And most of the fastest chips are data centre GPUs, because that's where the customers paying the most are.
+:::
+
+## Money {.pad-s}
+
+::: {.center}
+[data centre = `r round(dc_x)`× gaming]{.lead .mid .green}
+:::
+
+:::: {.columns}
+::: {.column width="38%" .code-col}
+```{r}
+#| ref-label: revenue
+#| echo: true
+#| eval: false
+```
+:::
+::: {.column width="62%"}
+```{r}
+#| label: revenue
+#| fig-width: 8.5
+#| fig-height: 6.2
+ggplot(long,
+       aes(fiscal_year, billions, colour = market)) +
+  geom_line(linewidth = 2) +
+  geom_point(size = 3) +
+  scale_colour_manual(values = colours) +
+  scale_y_continuous(
+    labels = label_dollar(suffix = "B")) +
+  labs(x = "NVIDIA fiscal year", y = "revenue",
+       colour = NULL) +
+  theme_minimal(base_family = "lato",
+                base_size = 26) +
+  theme(legend.position = "top")
+```
+:::
+::::
+
+::: {.cite}
+Data: NVIDIA Corporation, Form 10-K, FY`r first$fiscal_year` to FY`r latest$fiscal_year`
+:::
+
+::: {.notes}
+Now NVIDIA's revenue. In fiscal 2019, data centres were only about 25% of NVIDIA's sales. But by 2026, its data centre business made about \$193.7 billion which was around 90% of its revenue, and that number is 12 times more than gaming cards. NVIDIA became famous for gaming, but today most of its money comes from data centres, so that's where its priority is now.
+:::
+
+## Three kinds {.pad-m}
+
+[NVIDIA sells three kinds of chips]{.lead .mid .grey}
+
+:::: {.columns}
+::: {.column width="33%" .center .reason}
+[gaming]{.lead .mid .dark}
+
+RTX 4090
+
+for people at home
+
+[`r dollar(rtx4090$release_price_usd)`]{.lead .big .dark}
+:::
+::: {.column width="34%" .center .reason}
+[professional]{.lead .mid .green}
+
+RTX 6000
+
+for businesses
+
+[`r dollar(rtx6000$release_price_usd)`]{.lead .big .green}
+:::
+::: {.column width="33%" .center .reason}
+[data centre]{.lead .mid .green}
+
+H100
+
+for server racks
+
+[`r dollar(h100$release_price_usd)`]{.lead .big .green}
+:::
+::::
+
+::: {.lead .mid .center}
+all three launched in 2022
+:::
+
+::: {.cite}
+Launch prices: Epoch AI (2026), Machine Learning Hardware, CC BY 4.0
+:::
+
+::: {.notes}
+NVIDIA actually sells three kinds of chips: gaming cards like the RTX 4090 for people at home, professional cards like the RTX 6000 for businesses, and data centre chips like the H100 for server racks. All three came out in 2022, at \$1,599, \$6,799 and \$33,600. The more a customer can pay, the more NVIDIA charges.
+:::
+
+## Same chip, two prices {.pad-s}
+
+::: {.center}
+[same chip, `r round(min(same$times))` to `r round(max(same$times))`× the price]{.lead .big .green}
+
+[[gaming card]{.dark} vs [pro card]{.green}, even before AI]{.lead .mid}
+:::
+
+```{r}
+#| fig-width: 12
+#| fig-height: 4.8
+ggplot(same, aes(y = label)) +
+  geom_segment(
+    aes(
+      x = release_price_usd_gaming,
+      xend = release_price_usd_pro,
+      yend = label
+    ),
+    linewidth = 3,
+    colour = "#cccccc"
+  ) +
+  geom_point(aes(x = release_price_usd_gaming), colour = "#555555", size = 7) +
+  geom_point(aes(x = release_price_usd_pro), colour = "#76B900", size = 7) +
+  geom_text(
+    aes(x = release_price_usd_pro, label = gap),
+    family = "lato",
+    size = 11,
+    hjust = -0.5
+  ) +
+  scale_x_continuous(
+    labels = label_dollar(scale = 1 / 1000, suffix = "k"),
+    limits = c(0, 17000),
+    breaks = c(0, 5000, 10000, 15000)
+  ) +
+  labs(x = "launch price", y = NULL) +
+  theme_minimal(base_family = "lato", base_size = 30) +
+  theme(
+    panel.grid.minor = element_blank(),
+    panel.grid.major.y = element_blank(),
+    plot.margin = margin(5, 30, 5, 5)
+  )
+```
+
+::: {.cite}
+Prices, die size and transistors: Epoch AI (2026) · RTX 5090: Tom's Hardware / TechPowerUp ($1,999, same GB202 chip as RTX Pro 6000)
+:::
+
+::: {.notes}
+Here's our most interesting finding. The RTX 4090 and the professional RTX 6000 Ada use the same chip, but the gaming version cost \$1600 and the AI workstation one costs \$6800. Professional cards were already 5 to 9 times more expensive years before ChatGPT. So the price depends on who's buying, not the chip. AI didn't create that gap, it created a huge new market willing to pay it.
+:::
+
+## Why prices went up {.pad-m}
+
+:::: {.columns}
+::: {.column width="33%" .center .reason}
+[AI pays more]{.lead .mid .green}
+
+[one AI chip sells for $30,000+, a gaming card for $2,000]{.lead .lbl}
+:::
+::: {.column width="34%" .center .reason}
+[AI goes first]{.lead .mid .green}
+
+[chips and memory go to data centres before gamers]{.lead .lbl}
+:::
+::: {.column width="33%" .center .reason}
+[gamers get less]{.lead .mid .dark}
+
+[fewer gaming cards, same number of gamers]{.lead .lbl}
+:::
+::::
+
+::: {.lead .mid .center}
+less supply + same demand = higher prices
+:::
+
+::: {.cite}
+NVIDIA Q4 FY2026 results (75% gross margin) · NVIDIA CFO via tbreak (Feb 2026) · Acer (2026), memory makers prioritise AI
+:::
+
+::: {.notes}
+So why are gaming cards getting more expensive? Supply and demand. NVIDIA can only make so many chips, and AI companies pay over \$30,000 each, so every chip that goes to a data centre is one less gaming card. Memory makers are doing the same thing with their factories. Fewer gaming cards, same number of buyers, so prices go up.
+:::
+
+## Countries {.pad-s}
+
+::: {.center}
+[up in all 10 countries, +`r percent(mean(prices$change))` on average]{.lead .mid .green}
+
+[F test: card p < 0.001 · country p = `r round(p_country, 3)`]{.lead .lbl .dark}
+:::
+
+:::: {.columns}
+::: {.column width="38%" .code-col}
+```{r}
+#| ref-label: [country, country-chart]
+#| echo: true
+#| eval: false
+```
+:::
+::: {.column width="62%"}
+```{r}
+#| label: country-chart
+#| fig-width: 9
+#| fig-height: 5.6
+ggplot(prices,
+       aes(change, fct_reorder(country, change))) +
+  geom_boxplot(fill = "#76B900", alpha = 0.6) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  scale_x_continuous(labels = label_percent()) +
+  coord_cartesian(xlim = c(0, 0.85)) +
+  labs(x = "price change, Feb to Oct 2026",
+       y = NULL,
+       caption = "RTX 5090 above 85% not shown") +
+  theme_minimal(base_family = "lato", base_size = 22)
+```
+:::
+::::
+
+::: {.cite}
+Data: TechSpot (Nov 2026), Q4 2026 GPU pricing update, cheapest in-stock prices in local currency
+:::
+
+::: {.notes}
+To check if this was really happening everywhere, we looked at store prices. Prices went up for 135 of 136 card and country combinations, about 43% on average. Our t-test showed the increase is statistically significant. Our F-test showed both the card and the country matter. The card that went up the most was the RTX 5090, which is the same chip NVIDIA sells as a pro card. And the box plots show the US, Poland and Canada rose the most.
+:::
+
+## The answer {.pad-s}
+
+[How did a gaming chip become one of the most expensive and important components in artificial intelligence?]{.lead .mid .grey}
+
+::: {.lead .center .tight}
+[GPUs do the exact math AI needs]{.dark}
+
+↓
+
+[AI made data centres `r percent(share_last)` of NVIDIA's sales]{.dark}
+
+↓
+
+[NVIDIA put more resources into data centres instead of gamers]{.dark}
+
+↓
+
+[fewer chips for gamers]{.dark}
+
+↓
+
+[gamers now fight for the same supply: +`r percent(mean(prices$change))`]{.green}
+:::
+
+::: {.notes}
+So, back to our question. GPUs do exactly the math AI needs. AI demand made data centres 90% of NVIDIA's revenue. So NVIDIA put more of its resources into data centres instead of gamers. That means fewer chips for gamers, and now gamers are fighting for the same supply.
+:::
+
+## Limitations and thanks {.pad-s}
+
+:::: {.columns}
+::: {.column width="50%"}
+[limitations]{.lead .mid .grey}
+
+::: {.lead .lbl}
+- only `r n_priced` of `r n_chips` chips have a price
+- launch price, not store price
+- speeds use different number formats
+- gaming vs data centre guessed by name
+:::
+:::
+::: {.column width="50%" .center}
+[Thanks! Questions?]{.lead .mid}
+
+[bonus: $3,500 in February 2026]{.lbl .grey}
+
+```{r}
+#| label: bonus-chart
+#| fig-width: 6
+#| fig-height: 3.6
+ggplot(race, aes(month, value, colour = what, group = what)) +
+  geom_line(linewidth = 1.5) +
+  geom_point(size = 3) +
+  geom_text(data = filter(race, month == "Oct"),
+            aes(label = paste(what, dollar(value, accuracy = 1))),
+            hjust = -0.1, size = 6, family = "lato") +
+  scale_colour_manual(values = c("RTX 5090" = "#76B900", "S&P 500" = "#555555")) +
+  scale_y_continuous(labels = label_dollar()) +
+  coord_cartesian(clip = "off") +
+  labs(x = NULL, y = NULL) +
+  theme_minimal(base_family = "lato", base_size = 20) +
+  theme(legend.position = "none", plot.margin = margin(5, 150, 5, 5))
+```
+:::
+::::
+
+::: {.small-grey .center}
+Sources and R packages: CITATION.md
+
+**AI use:** Claude (Anthropic) helped find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.
+:::
+
+::: {.notes}
+A few limitations: only 60 of the 183 chips have prices, we used launch prices instead of store prices, and newer chips use different number formats. And one fun last thing: if you put $3,500 into the S&P 500 in February, you'd have about $3,860 now. If you bought an RTX 5090 instead, the same card now sells for $9,400. Thanks for listening. We're happy to answer any questions.
+:::

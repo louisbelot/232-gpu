@@ -1,0 +1,209 @@
+---
+title: "Report 2: NVIDIA's business"
+subtitle: "Gaming vs data centre revenue, and the same chip sold at two prices"
+author: "Group 5: Louis Belot, Kosta Nojkovic, James Kim, Tenzin Bray"
+date: "2026-12-04"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    embed-resources: true
+    include-in-header: font.html
+    css: page.css
+    fontsize: 1.2em
+execute:
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    fig.showtext: true
+---
+
+This report uses NVIDIA's 10-K revenue figures (FY2019 to FY2026) and the Epoch AI hardware data.
+
+## Packages
+
+Load the packages for reading, cleaning and plotting the data.
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(here)
+library(showtext)
+library(scales)
+```
+
+## Font and colours
+
+Set the chart font and the colours used in every chart.
+
+```{r}
+font_add(
+  "lato",
+  regular = here("fonts", "Lato-Regular.ttf"),
+  bold = here("fonts", "Lato-Bold.ttf")
+)
+showtext_auto()
+
+colours <- c("Gaming" = "#555555", "Data centre" = "#76B900")
+brand_colours <- c(
+  "NVIDIA" = "#76B900",
+  "AMD" = "#d62728",
+  "Intel" = "#1f77b4"
+)
+```
+
+## NVIDIA revenue
+
+Read the yearly revenue we typed from NVIDIA's 10-K filings, in millions of US dollars.
+
+```{r}
+money <- read_csv(here("data", "nvidia_revenue.csv"))
+
+money
+```
+
+There are 8 fiscal years, from FY2019 to FY2026.
+
+## Revenue chart
+
+Make one row per year per market, then plot the two lines.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+long <- money |>
+  pivot_longer(
+    c(data_center_musd, gaming_musd),
+    names_to = "market",
+    values_to = "musd"
+  ) |>
+  mutate(
+    market = if_else(market == "gaming_musd", "Gaming", "Data centre"),
+    billions = musd / 1000
+  )
+
+ggplot(long, aes(fiscal_year, billions, colour = market)) +
+  geom_line(linewidth = 1.5) +
+  geom_point(size = 3) +
+  scale_colour_manual(values = colours) +
+  scale_x_continuous(breaks = money$fiscal_year) +
+  scale_y_continuous(labels = label_dollar(suffix = "B")) +
+  labs(x = "NVIDIA fiscal year", y = "revenue", colour = NULL) +
+  theme_minimal(base_family = "lato", base_size = 22) +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+Data centre revenue passed gaming in FY2023 and reached $193.7 billion in FY2026.
+
+## Data centre share
+
+Work out the share of NVIDIA's revenue that came from data centres each year.
+
+```{r}
+share <- money |>
+  mutate(
+    dc_share = round(data_center_musd / total_revenue_musd * 100),
+    dc_vs_gaming = round(data_center_musd / gaming_musd, 1)
+  ) |>
+  select(fiscal_year, data_center_musd, gaming_musd, dc_share, dc_vs_gaming)
+
+share
+```
+
+Data centres went from 25% of revenue in FY2019 to 90% in FY2026, when they made 12.1 times more than gaming.
+
+## Load the chip data
+
+Read the Epoch AI chip data so we can compare launch prices.
+
+```{r}
+chips <- read_csv(here("data", "ml_hardware.csv")) |>
+  clean_names()
+
+dim(chips)
+```
+
+## Add the RTX 5090
+
+The RTX 5090 is not in the Epoch data yet, so add its launch price and chip size by hand.
+
+```{r}
+rtx5090 <- tibble(
+  hardware_name = "NVIDIA GeForce RTX 5090",
+  release_price_usd = 1999,
+  die_size_mm_2 = 750,
+  transistors_millions = 92200
+)
+
+launch <- chips |>
+  select(
+    hardware_name,
+    release_price_usd,
+    die_size_mm_2,
+    transistors_millions
+  ) |>
+  bind_rows(rtx5090)
+
+dim(launch)
+```
+
+## Same chip, two prices
+
+Match each gaming card with the pro card that uses the same chip.
+
+```{r}
+pairs <- tribble(
+  ~year, ~gaming,                      ~pro,
+  2013,  "NVIDIA GeForce GTX TITAN",   "NVIDIA Quadro K6000",
+  2016,  "NVIDIA GeForce GTX 1080 Ti", "NVIDIA Quadro P6000",
+  2020,  "NVIDIA GeForce RTX 3090",    "NVIDIA RTX A6000",
+  2022,  "NVIDIA GeForce RTX 4090",    "NVIDIA RTX 6000 Ada Generation",
+  2025,  "NVIDIA GeForce RTX 5090",    "NVIDIA RTX Pro 6000 Blackwell"
+)
+
+same <- pairs |>
+  left_join(launch, by = c("gaming" = "hardware_name")) |>
+  left_join(
+    launch,
+    by = c("pro" = "hardware_name"),
+    suffix = c("_gaming", "_pro")
+  ) |>
+  mutate(times = round(release_price_usd_pro / release_price_usd_gaming, 1))
+
+same |>
+  select(year, gaming, pro)
+```
+
+## Check the chips match
+
+Compare the die size and transistor count of each pair.
+
+```{r}
+same |>
+  select(year, die_size_mm_2_gaming, die_size_mm_2_pro)
+
+same |>
+  select(year, transistors_millions_gaming, transistors_millions_pro)
+```
+
+Every pair has the same die size and the same number of transistors, so each pair is the same chip.
+
+## Price gap
+
+Compare the launch prices of each pair.
+
+```{r}
+same |>
+  select(year, release_price_usd_gaming, release_price_usd_pro, times)
+```
+
+The pro card cost 3.1 to 8.6 times more than the gaming card with the same chip, and the gap was already there in 2013 and 2016.
+
+## AI Disclosure
+
+Claude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.
+
+---
+
+[← Back to the landing page](index.html)

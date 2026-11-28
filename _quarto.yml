@@ -1,0 +1,19 @@
+project:
+  type: website
+  render:
+    - index.qmd
+    - speed.qmd
+    - money.qmd
+    - prices.qmd
+    - presentation.qmd
+  resources:
+    - CITATION.md
+    - LICENSE.md
+    - SCRIPT.md
+    - data/
+    - fonts/
+
+website:
+  title: "Same Chip, Two Worlds"
+  page-footer:
+    center: "Group 5 · FRST 232 · Shared under CC BY 4.0"

@@ -1,0 +1,172 @@
+---
+title: "Same Chip, Two Worlds"
+subtitle: "How a gaming chip became the most expensive thing in AI"
+author: "Group 5: Louis Belot, Kosta Nojkovic, James Kim, Tenzin Bray"
+date: "2026-12-04"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    embed-resources: true
+    include-in-header: font.html
+    css: page.css
+    fontsize: 1.2em
+execute:
+  warning: false
+  message: false
+---
+
+## Background
+
+A GPU (graphics processing unit) is the chip that draws 3D graphics in games. It works by doing thousands of small math problems at the same time, and that turns out to be exactly what training AI needs. Since ChatGPT launched in 2022, the same kind of chip that sits in a gaming PC has become the most wanted hardware in AI data centres. This page looks at how fast these chips got, how much they cost, and how NVIDIA's business changed.
+
+**Question:** How did a gaming chip become the most expensive thing in AI?
+
+## Our reports
+
+The full analysis is split into three reports. Each one runs its own code from the raw data.
+
+| Report | What it answers |
+|---|---|
+| [Report 1: Chip speed](speed.html) | How fast did GPUs get, and how do NVIDIA, AMD and Intel compare? |
+| [Report 2: NVIDIA's business](money.html) | How much of NVIDIA's money comes from data centres, and does it charge businesses more for the same chip? |
+| [Report 3: Store prices in 10 countries](prices.html) | Did gaming GPU prices go up everywhere in 2026? (t test and F test) |
+| [Slides](presentation.html) | Our 5 minute talk |
+
+## Packages
+
+Load the packages for reading and cleaning the data.
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(here)
+```
+
+## Load the data
+
+Read the Epoch AI chip data from the data folder and clean the column names.
+
+```{r}
+chips <- read_csv(here("data", "ml_hardware.csv")) |>
+  clean_names()
+
+dim(chips)
+```
+
+The dataset has 183 rows and 40 columns, with one row per chip.
+
+## Look at the data
+
+Check the columns we use.
+
+```{r}
+used <- chips |>
+  select(
+    hardware_name,
+    manufacturer,
+    type,
+    release_date,
+    release_price_usd,
+    ml_op_s
+  )
+
+glimpse(used)
+```
+
+## Missing values
+
+Count the missing values in each column we use.
+
+```{r}
+colSums(is.na(used))
+```
+
+Only 60 of the 183 chips have a launch price (123 are missing), and 18 chips have no release date.
+
+## Chips per company
+
+Count the chips from each company.
+
+```{r}
+by_maker <- chips |>
+  count(manufacturer) |>
+  arrange(desc(n))
+
+head(by_maker, 8)
+```
+
+NVIDIA makes 91 of the 183 chips, which is about half.
+
+## Clean the data
+
+Keep NVIDIA chips with a release date and tag each one as gaming or data centre from its name.
+
+```{r}
+nvidia <- chips |>
+  filter(manufacturer == "NVIDIA", !is.na(release_date)) |>
+  mutate(
+    gaming = str_detect(hardware_name, "GeForce|Titan|TITAN"),
+    market = if_else(gaming, "Gaming", "Data centre")
+  )
+
+count(nvidia, market)
+```
+
+This leaves 89 NVIDIA chips: 71 data centre and 18 gaming.
+
+## Data summary
+
+Compare the two groups of NVIDIA chips.
+
+```{r}
+by_market <- nvidia |>
+  group_by(market) |>
+  summarise(
+    chips = n(),
+    with_price = sum(!is.na(release_price_usd)),
+    median_price = median(release_price_usd, na.rm = TRUE),
+    median_tflops = round(median(ml_op_s / 1e12, na.rm = TRUE), 1),
+    .groups = "drop"
+  )
+
+by_market
+```
+
+The median data centre chip launched at $6,150 and the median gaming card at $999. Data centre chips are also about 10 times faster.
+
+## The answer
+
+GPUs do exactly the math AI needs. AI demand turned data centres into 90% of NVIDIA's sales. NVIDIA was already charging businesses 3 to 9 times more for the same chip, long before ChatGPT, so AI money arrived at those prices. And now gamers are competing for the same supply, which pushed store prices up about 43% in 2026 across all 10 countries we checked.
+
+## Limitations
+
+- Only some chips have a launch price, and launch price is not what people paid in stores.
+- Speeds are measured in different number formats, so newer chips look a bit better than in a perfectly fair test.
+- Gaming vs data centre is guessed from the chip's name, so workstation cards count as data centre.
+- We mostly looked at NVIDIA, with AMD and Intel only on the comparison chart and in the store prices.
+- Store prices come from one survey (TechSpot), and the country test depends a lot on the RTX 5090, which more than doubled.
+- The reasons prices went up (supply going to data centres, memory makers shifting) come from news reports, not from our data.
+
+## Useful links
+
+- [Our slides](presentation.html)
+- [Report 1: Chip speed](speed.html)
+- [Report 2: NVIDIA's business](money.html)
+- [Report 3: Store prices in 10 countries](prices.html)
+- [Sources and packages (CITATION.md)](CITATION.md)
+- [Epoch AI: Machine Learning Hardware data](https://epoch.ai/data/machine-learning-hardware)
+- [Epoch AI: data documentation](https://epoch.ai/data/machine-learning-hardware-documentation)
+- [TechSpot: Q4 2026 GPU pricing update](https://www.techspot.com/article/3192-gpu-pricing-q4-2026/)
+- [NVIDIA FY2026 results](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Fourth-Quarter-and-Fiscal-2026/default.aspx)
+- [NVIDIA 10-K filings on SEC EDGAR](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810&type=10-K)
+
+## Licence
+
+Published at <https://louisbelot.github.io/232-gpu/>. Source code: <https://github.com/louisbelot/232-gpu>.
+
+Our text, code and charts are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Epoch AI data is also CC BY 4.0. Photos keep their own licences, listed in CITATION.md.
+
+## AI Disclosure
+
+Claude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.

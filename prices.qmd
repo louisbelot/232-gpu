@@ -1,0 +1,175 @@
+---
+title: "Report 3: Store prices in 10 countries"
+subtitle: "Did gaming GPU prices go up everywhere in 2026?"
+author: "Group 5: Louis Belot, Kosta Nojkovic, James Kim, Tenzin Bray"
+date: "2026-12-04"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    embed-resources: true
+    include-in-header: font.html
+    css: page.css
+    fontsize: 1.2em
+execute:
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    fig.showtext: true
+---
+
+This report uses TechSpot's Q4 2026 survey of the cheapest in-stock prices for 14 gaming cards in 10 countries.
+
+## Packages
+
+Load the packages for reading, cleaning and plotting the data.
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(here)
+library(showtext)
+library(scales)
+```
+
+## Font and colours
+
+Set the chart font and the colours used in every chart.
+
+```{r}
+font_add(
+  "lato",
+  regular = here("fonts", "Lato-Regular.ttf"),
+  bold = here("fonts", "Lato-Bold.ttf")
+)
+showtext_auto()
+
+colours <- c("Gaming" = "#555555", "Data centre" = "#76B900")
+brand_colours <- c(
+  "NVIDIA" = "#76B900",
+  "AMD" = "#d62728",
+  "Intel" = "#1f77b4"
+)
+```
+
+## Load the prices
+
+Read the prices we typed from TechSpot and work out the change from February to October 2026 in each country's own currency.
+
+```{r}
+prices <- read_csv(here("data", "gpu_prices_by_country.csv")) |>
+  filter(!is.na(feb_2026), !is.na(oct_2026)) |>
+  mutate(change = oct_2026 / feb_2026 - 1)
+
+dim(prices)
+n_distinct(prices$card)
+n_distinct(prices$country)
+```
+
+There are 136 card and country pairs with both prices, covering 14 cards and 10 countries.
+
+## Change by country
+
+Work out the average change in each country.
+
+```{r}
+by_country <- prices |>
+  group_by(country) |>
+  summarise(
+    cards = n(),
+    went_up = sum(change > 0),
+    mean_change = round(mean(change) * 100, 1),
+    .groups = "drop"
+  ) |>
+  arrange(desc(mean_change))
+
+by_country
+```
+
+Prices went up in every country, from 30.2% in Australia to 53.5% in Poland. Only 1 of the 136 prices did not go up (the Arc B580 in Australia stayed the same).
+
+## Did prices really go up?
+
+A one-sample t test checks if the average change is different from zero.
+
+```{r}
+t.test(prices$change)
+```
+
+The average rise is 42.8% with a 95% confidence interval of 37.7% to 47.9%, and the p value is far below 0.05.
+
+## F test
+
+A two-way ANOVA checks if the change depends on the card and on the country.
+
+```{r}
+summary(aov(change ~ card + country, data = prices))
+```
+
+Both matter. The card has the bigger effect (F = 24.5, p < 0.001) and the country has a smaller one (F = 3.1, p = 0.002).
+
+## Change by brand
+
+Work out the average change for NVIDIA, AMD and Intel cards.
+
+```{r}
+by_brand <- prices |>
+  group_by(brand) |>
+  summarise(
+    cards = n(),
+    mean_change = round(mean(change) * 100, 1),
+    .groups = "drop"
+  ) |>
+  arrange(desc(mean_change))
+
+by_brand
+```
+
+NVIDIA cards went up 49.6% on average, Intel 33.5% and AMD 32.8%.
+
+## F test by brand
+
+Check if the three brands really went up by different amounts, with and without the RTX 5090.
+
+```{r}
+summary(aov(change ~ brand, data = prices))
+
+no_5090 <- prices |>
+  filter(card != "RTX 5090")
+
+summary(aov(change ~ brand, data = no_5090))
+```
+
+The brands are different with every card included (p = 0.006), but not once the RTX 5090 is taken out (p = 0.143). So most of NVIDIA's bigger rise comes from that one card.
+
+## Country chart
+
+Each box shows the spread of price changes for the cards in one country, and the line in the middle is the median.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+ggplot(prices, aes(change, fct_reorder(country, change))) +
+  geom_boxplot(fill = "#76B900", alpha = 0.6) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  scale_x_continuous(labels = label_percent()) +
+  labs(x = "price change, Feb to Oct 2026", y = NULL) +
+  theme_minimal(base_family = "lato", base_size = 22)
+```
+
+Every box sits to the right of the dashed 0% line, and the dots far to the right are the RTX 5090.
+
+## Why GPU prices went up
+
+- **AI pays more.** One data centre chip sells for $30,000 or more, while a gaming card sells for about $2,000. NVIDIA kept about 75 cents of every dollar of sales as gross profit in its last quarter of FY2026.
+- **AI goes first.** NVIDIA and the memory makers send chips and memory to data centres before gaming cards, because that is where the money is. NVIDIA's CFO said supply limits would hurt gaming in 2026.
+- **Gamers get less.** There are fewer gaming cards but just as many people want them. Less supply and the same demand means higher prices.
+
+## AI Disclosure
+
+Claude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.
+
+---
+
+[← Back to the landing page](index.html)

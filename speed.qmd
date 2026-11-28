@@ -1,0 +1,207 @@
+---
+title: "Report 1: Chip speed"
+subtitle: "How fast GPUs got, and how NVIDIA compares with AMD and Intel"
+author: "Group 5: Louis Belot, Kosta Nojkovic, James Kim, Tenzin Bray"
+date: "2026-12-04"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    embed-resources: true
+    include-in-header: font.html
+    css: page.css
+    fontsize: 1.2em
+execute:
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    fig.showtext: true
+---
+
+This report uses the Epoch AI *Machine Learning Hardware* data (CC BY 4.0).
+
+## Packages
+
+Load the packages for reading, cleaning and plotting the data.
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(here)
+library(showtext)
+library(scales)
+```
+
+## Font and colours
+
+Set the chart font and the colours used in every chart.
+
+```{r}
+font_add(
+  "lato",
+  regular = here("fonts", "Lato-Regular.ttf"),
+  bold = here("fonts", "Lato-Bold.ttf")
+)
+showtext_auto()
+
+colours <- c("Gaming" = "#555555", "Data centre" = "#76B900")
+brand_colours <- c(
+  "NVIDIA" = "#76B900",
+  "AMD" = "#d62728",
+  "Intel" = "#1f77b4"
+)
+```
+
+## Load the data
+
+Read the Epoch AI chip data from the data folder and clean the column names.
+
+```{r}
+chips <- read_csv(here("data", "ml_hardware.csv")) |>
+  clean_names()
+
+dim(chips)
+```
+
+The dataset has 183 rows and 40 columns, with one row per chip.
+
+## Clean the data
+
+Keep NVIDIA chips with a release date and tag each one as gaming or data centre from its name.
+
+```{r}
+nvidia <- chips |>
+  filter(manufacturer == "NVIDIA", !is.na(release_date)) |>
+  mutate(
+    gaming = str_detect(hardware_name, "GeForce|Titan|TITAN"),
+    market = if_else(gaming, "Gaming", "Data centre")
+  )
+
+count(nvidia, market)
+```
+
+This leaves 89 NVIDIA chips: 71 data centre and 18 gaming.
+
+## Speed data
+
+Keep chips with a speed and change it to trillions of operations per second.
+
+```{r}
+fast <- nvidia |>
+  filter(ml_op_s > 0) |>
+  mutate(tflops = ml_op_s / 1e12)
+
+fast |>
+  select(hardware_name, release_date, tflops) |>
+  arrange(desc(tflops)) |>
+  head(3)
+```
+
+The fastest NVIDIA chip is the VR200 (Vera Rubin) at 17,500 trillion operations per second.
+
+## Speed over time
+
+Each dot is an NVIDIA chip, and the y axis goes up by 10 times on every line.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+ggplot(fast, aes(release_date, tflops, colour = market)) +
+  geom_point(size = 3, alpha = 0.8) +
+  scale_y_log10(labels = label_comma()) +
+  scale_colour_manual(values = colours) +
+  labs(x = NULL, y = "trillion ops per second", colour = NULL) +
+  theme_minimal(base_family = "lato", base_size = 22) +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+The GTX 580 from 2010 did 1.58 trillion operations per second, so the newest chip is about 11,000 times faster.
+
+## How fast speed doubles
+
+Fit a line to log2 of speed against time, so the slope is how many doublings happen per year.
+
+```{r}
+trend <- lm(log2(tflops) ~ decimal_date(release_date), data = fast)
+
+summary(trend)
+
+1 / coef(trend)[2]
+```
+
+The slope is 0.78 doublings per year, so speed doubles about every 1.3 years. The R squared is 0.82.
+
+## NVIDIA vs AMD vs Intel
+
+Keep chips from the three big GPU makers and compare them.
+
+```{r}
+big3 <- chips |>
+  filter(
+    manufacturer %in% c("NVIDIA", "AMD", "Intel"),
+    !is.na(release_date),
+    ml_op_s > 0
+  ) |>
+  mutate(tflops = ml_op_s / 1e12)
+
+makers <- big3 |>
+  group_by(manufacturer) |>
+  summarise(
+    chips = n(),
+    fastest = max(tflops),
+    .groups = "drop"
+  )
+
+makers
+```
+
+NVIDIA has 89 chips, AMD has 10 and Intel has 5. AMD's fastest chip (20,100) is faster than NVIDIA's fastest (17,500).
+
+## Big 3 chart
+
+Plot the three makers on the same chart.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+ggplot(big3, aes(release_date, tflops, colour = manufacturer)) +
+  geom_point(size = 3, alpha = 0.8) +
+  scale_y_log10(labels = label_comma()) +
+  scale_colour_manual(values = brand_colours) +
+  labs(x = NULL, y = "trillion ops per second", colour = NULL) +
+  theme_minimal(base_family = "lato", base_size = 22) +
+  theme(legend.position = "top")
+```
+
+## Price vs speed
+
+Keep chips with a launch price and plot price against speed, with both axes going up by 10 times on every line.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+priced <- fast |>
+  filter(!is.na(release_price_usd))
+
+nrow(priced)
+
+ggplot(priced, aes(tflops, release_price_usd, colour = market)) +
+  geom_point(size = 3, alpha = 0.8) +
+  scale_x_log10(labels = label_comma()) +
+  scale_y_log10(labels = label_dollar(accuracy = 1)) +
+  scale_colour_manual(values = colours) +
+  labs(x = "trillion ops per second", y = "launch price", colour = NULL) +
+  theme_minimal(base_family = "lato", base_size = 22) +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+Only 51 of the 89 NVIDIA chips have a launch price, so this chart leaves out the other 38.
+
+## AI Disclosure
+
+Claude (Anthropic) helped us find sources, build the price dataset, write the R code and tests, design the slides and draft the script. We checked the results and edited everything.
+
+---
+
+[← Back to the landing page](index.html)
